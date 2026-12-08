@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRM Engineering – Quantity Calculator</title>
+<meta name="description" content="PRM Engineering site quantity calculator: concrete, brickwork, plaster and steel.">
+<meta name="theme-color" content="#1b1d1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical site tool, calm and exact, like a measurement book.
+   IDEA: a drawing title block / site estimate sheet — ruled boxes, one live result.
+   PICTURE: the live result panel, large figures with a material breakdown bar.
+   COLOUR and TYPE: white sheet, graphite ink, safety orange accent, steel grey support; Archivo + Archivo Narrow.
+   LAYOUT: tool tabs on top, inputs left, big result right; stacks on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14171a);--ink:light-dark(#1b1d1f,#eceeef);--mut:light-dark(#5d6670,#9aa4ad);
+--line:light-dark(#d5d9dd,#2c3237);--panel:light-dark(#f3f4f5,#1c2024);--acc:#f26b1d;--steel:light-dark(#3d5566,#8fb0c4);
+--field:light-dark(#fff,#101315)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:22px max(5vw,16px) 0;max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+nav{display:flex;gap:6px;overflow-x:auto;border-bottom:2px solid var(--ink);padding-bottom:0}
+nav button{flex:none;font:600 15px 'Archivo Narrow',sans-serif;padding:12px 16px;min-height:44px;border:1px solid var(--line);border-bottom:0;background:var(--panel);color:var(--ink);cursor:pointer;border-radius:6px 6px 0 0}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+.sheet{border:1.5px solid var(--ink);border-radius:4px}
+.sheet h2{font:600 15px 'Archivo Narrow',sans-serif;margin:0;padding:10px 14px;border-bottom:1.5px solid var(--ink);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sheet h2 span{color:var(--mut);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.f{padding:10px 14px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.f:nth-child(2n){border-right:0}
+.f.w{grid-column:1/-1;border-right:0}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;font:500 16px Archivo,sans-serif;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink)}
+input{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut);padding:10px 14px;margin:0}
+.res{position:sticky;top:12px;background:var(--panel);border-color:var(--ink)}
+.big{padding:18px 16px 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font-size:clamp(44px,7vw,72px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}
+.big span{font:600 18px 'Archivo Narrow',sans-serif}
+.big small{flex-basis:100%;color:var(--mut);font-size:14px}
+.bar{display:flex;height:18px;margin:6px 16px 4px;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .3s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 16px 10px;font-size:13px;color:var(--mut)}
+.legend em{display:inline-block;width:10px;height:10px;margin-right:5px;border:1px solid var(--ink);font-style:normal}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:9px 16px;border-top:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.acts{display:flex;gap:8px;padding:12px 16px;border-top:1.5px solid var(--ink);flex-wrap:wrap}
+.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.o{background:transparent;color:var(--ink)}
+.ok{font-size:13px;color:var(--mut);align-self:center}
+footer{max-width:1240px;margin:auto;padding:0 max(5vw,16px) 32px;color:var(--mut);font-size:13px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.res{position:static;order:-1}}
+@media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}.f{border-right:0}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1><span style="color:var(--acc)">PRM</span> Engineering</h1>
+<p class="sub">Site quantity calculator — concrete, brickwork, plaster and steel in metric units. Works offline once opened; inputs are saved on this device.</p>
+<nav id="tabs" role="tablist"></nav>
+</header>
+<main>
+<section class="sheet" aria-labelledby="inT"><h2 id="inT"></h2><div class="grid" id="form"></div><p class="note" id="basis"></p></section>
+<section class="sheet res" aria-live="polite"><h2>Result <span id="resT"></span></h2>
+<div class="big" id="big"></div><div class="bar" id="bar"></div><div class="legend" id="leg"></div>
+<table><tbody id="rows"></tbody></table>
+<div class="acts"><button class="btn" id="copy">Copy summary</button><button class="btn o" id="reset">Reset inputs</button><span class="ok" id="msg"></span></div>
+</section>
+</main>
+<footer>© PRM Engineering. Thumb-rule nominal-mix method (dry volume factors, 1440 kg/m³ cement, 50 kg bags). Use for estimates; verify against your drawings, specifications and IS codes before ordering.</footer>
+<script>
+{
+const C={cem:'#7d8790',sand:'#e3b04b',agg:'#3d5566',brk:'#b5482a',stl:'#f26b1d'};
+const mixes={'M7.5 (1:4:8)':[1,4,8],'M10 (1:3:6)':[1,3,6],'M15 (1:2:4)':[1,2,4],'M20 (1:1.5:3)':[1,1.5,3],'M25 (1:1:2)':[1,1,2]};
+const mort={'1:3':3,'1:4':4,'1:5':5,'1:6':6};
+const f=(n,d=2)=>isFinite(n)?n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const cemCalc=(dry,parts)=>{const s=parts.reduce((a,b)=>a+b,0),cv=dry*parts[0]/s,kg=cv*1440;return{s,cv,kg,bags:kg/50}};
+const tools={
+concrete:{name:'Concrete',fields:[
+['L','Length','m',5],['B','Width','m',0.3],['D','Depth / thickness','m',0.45],['n','Number of members','nos',4],
+['mix','Mix','sel',Object.keys(mixes),'M20 (1:1.5:3)'],['wc','Water–cement ratio','',0.5],['wst','Wastage','%',3]],
+basis:'Dry volume = wet × 1.54. Cement, sand and aggregate split by nominal mix ratio.',
+calc(v){const wet=v.L*v.B*v.D*v.n*(1+v.wst/100),dry=wet*1.54,p=mixes[v.mix],c=cemCalc(dry,p),
+sand=dry*p[1]/c.s,agg=dry*p[2]/c.s;
+return{big:[f(wet,3),'m³','Wet concrete volume incl. wastage'],
+parts:[['Cement',c.cv,C.cem],['Sand',sand,C.sand],['Aggregate',agg,C.agg]],
+rows:[['Cement',f(Math.ceil(c.bags),0)+' bags'],['Cement weight',f(c.kg,0)+' kg'],['Sand',f(sand,3)+' m³ ('+f(sand*35.315,1)+' cft)'],
+['Aggregate (20 mm)',f(agg,3)+' m³ ('+f(agg*35.315,1)+' cft)'],['Water',f(c.kg*v.wc,0)+' L'],['Dry volume',f(dry,3)+' m³']]}}},
+brick:{name:'Brickwork',fields:[
+['L','Wall length','m',10],['H','Wall height','m',3],['T','Wall thickness','m',0.23],['op','Openings (doors/windows)','m²',3.5],
+['bl','Brick length','mm',190],['bw','Brick width','mm',90],['bh','Brick height','mm',90],['j','Mortar joint','mm',10],
+['mix','Mortar mix','sel',Object.keys(mort),'1:6'],['wst','Brick wastage','%',5]],
+basis:'Bricks = volume ÷ brick-with-joint volume. Mortar dry volume = wet × 1.33.',
+calc(v){const V=Math.max(0,(v.L*v.H-v.op)*v.T),m=x=>x/1000,bw=m(v.bl+v.j)*m(v.bw+v.j)*m(v.bh+v.j),
+nb=V/bw,mor=V-nb*m(v.bl)*m(v.bw)*m(v.bh),dry=mor*1.33,c=cemCalc(dry,[1,mort[v.mix]]),sand=dry*mort[v.mix]/c.s;
+return{big:[f(Math.ceil(nb*(1+v.wst/100)),0),'bricks','Including '+v.wst+'% wastage'],
+parts:[['Bricks',nb*m(v.bl)*m(v.bw)*m(v.bh),C.brk],['Cement',c.cv,C.cem],['Sand',sand,C.sand]],
+rows:[['Masonry volume',f(V,3)+' m³'],['Bricks (net)',f(Math.ceil(nb),0)+' nos'],['Mortar (wet)',f(mor,3)+' m³'],
+['Cement',f(Math.ceil(c.bags),0)+' bags'],['Sand',f(sand,3)+' m³ ('+f(sand*35.315,1)+' cft)'],['Bricks per m³',f(1/bw,0)+' nos']]}}},
+plaster:{name:'Plaster',fields:[
+['A','Plaster area','m²',100],['t','Thickness','mm',12],['mix','Mix','sel',Object.keys(mort),'1:4'],['wst','Wastage / uneven surface','%',20]],
+basis:'Wet volume = area × thickness, + wastage. Dry volume = wet × 1.27.',
+calc(v){const wet=v.A*v.t/1000*(1+v.wst/100),dry=wet*1.27,c=cemCalc(dry,[1,mort[v.mix]]),sand=dry*mort[v.mix]/c.s;
+return{big:[f(Math.ceil(c.bags),0),'bags','Cement for '+f(v.A,1)+' m² at '+v.t+' mm'],
+parts:[['Cement',c.cv,C.cem],['Sand',sand,C.sand]],
+rows:[['Mortar (wet)',f(wet,3)+' m³'],['Dry volume',f(dry,3)+' m³'],['Cement weight',f(c.kg,0)+' kg'],
+['Sand',f(sand,3)+' m³ ('+f(sand*35.315,1)+' cft)'],['Area',f(v.A*10.7639,1)+' ft²']]}}},
+steel:{name:'Steel',fields:[
+['d1','Bar dia (set 1)','mm',12],['l1','Cutting length','m',4.2],['n1','Number of bars','nos',40],
+['d2','Bar dia (set 2)','mm',8],['l2','Cutting length','m',1.3],['n2','Number of bars','nos',120],
+['d3','Bar dia (set 3)','mm',0],['l3','Cutting length','m',0],['n3','Number of bars','nos',0],
+['bar','Stock bar length','m',12],['wst','Wastage','%',3]],
+basis:'Weight per metre = d² ÷ 162.2 kg/m. Set a dia to 0 to skip that set.',
+calc(v){const rows=[],parts=[];let tot=0;
+[1,2,3].forEach(i=>{const d=v['d'+i],L=v['l'+i]*v['n'+i];if(!d||!L)return;const w=d*d/162.2*L*(1+v.wst/100);tot+=w;
+parts.push(['Ø'+d,w,[C.stl,C.agg,C.cem][i-1]]);
+rows.push(['Ø'+d+' mm · '+f(L,1)+' m',f(w,1)+' kg · '+f(Math.ceil(L*(1+v.wst/100)/v.bar),0)+' bars']);});
+[8,10,12,16,20,25].forEach(d=>rows.push(['Unit wt Ø'+d,f(d*d/162.2,3)+' kg/m']));
+return{big:[f(tot,1),'kg','Total steel incl. wastage · '+f(tot/1000,3)+' t'],parts,rows}}}
+};
+const KEY='sqc-v1';let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let cur=st.tab&&tools[st.tab]?st.tab:'concrete';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const vals=()=>{const t=tools[cur],o=st[cur]||{};const v={};t.fields.forEach(([k,,u,a,b])=>{v[k]=u==='sel'?(a.includes(o[k])?o[k]:b):(o[k]!==undefined&&o[k]!==''?+o[k]:a)});return v};
+function tabs(){$('tabs').innerHTML=Object.entries(tools).map(([k,t])=>`<button role="tab" id="t-${k}" aria-selected="${k===cur}" data-k="${k}">${t.name}</button>`).join('')}
+function form(){const t=tools[cur],v=vals();$('inT').innerHTML=esc(t.name)+' <span>inputs</span>';
+$('form').innerHTML=t.fields.map(([k,lab,u,a])=>`<div class="f${t.fields.length%2&&k===t.fields[t.fields.length-1][0]?' w':''}"><label for="i-${k}">${lab}${u&&u!=='sel'?' ('+u+')':''}</label>`+
+(u==='sel'?`<select id="i-${k}" data-k="${k}">${a.map(o=>`<option${o===v[k]?' selected':''}>${esc(o)}</option>`).join('')}</select>`
+:`<input id="i-${k}" data-k="${k}" type="number" inputmode="decimal" step="any" min="0" value="${esc(v[k])}">`)+'</div>').join('');
+$('basis').textContent=t.basis;calc()}
+let last=null;
+function calc(){const t=tools[cur],r=t.calc(vals());last=r;$('resT').textContent='· '+t.name;
+$('big').innerHTML=`<b>${esc(r.big[0])}</b><span>${esc(r.big[1])}</span><small>${esc(r.big[2])}</small>`;
+const tot=r.parts.reduce((a,p)=>a+(p[1]>0?p[1]:0),0)||1;
+$('bar').style.display=r.parts.length?'':'none';
+$('bar').innerHTML=r.parts.map(p=>`<i style="width:${Math.max(0,p[1])/tot*100}%;background:${p[2]}" title="${esc(p[0])}"></i>`).join('');
+$('leg').innerHTML=r.parts.map(p=>`<span><em style="background:${p[2]}"></em>${esc(p[0])} ${f(Math.max(0,p[1])/tot*100,0)}%</span>`).join('');
+$('rows').innerHTML=r.rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.k;st.tab=cur;save();tabs();form()});
+$('form').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;(st[cur]=st[cur]||{})[k]=e.target.value;save();calc()});
+$('reset').addEventListener('click',()=>{delete st[cur];save();form();$('msg').textContent='Inputs reset'});
+$('copy').addEventListener('click',async()=>{if(!last)return;const v=vals(),t=tools[cur];
+const txt=[t.name+' estimate',...t.fields.map(([k,lab,u])=>lab+': '+v[k]+(u&&u!=='sel'?' '+u:'')),'—',last.big[0]+' '+last.big[1]+' ('+last.big[2]+')',...last.rows.map(r=>r[0]+': '+r[1])].join('\n');
+try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied'}catch(e){$('msg').textContent='Copy blocked by browser'}});
+tabs();form();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
